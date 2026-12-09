@@ -115,6 +115,11 @@ Optional:
     - identity (block):
         - identity_ids (required)
         - type (required)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -259,6 +264,677 @@ EOT
       identity_ids = set(string)
       type         = string
     }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        can(regex("^[A-Z][A-Z0-9][A-Z0-9]$", v.name))
+      )
+    ])
+    error_message = "[from validate.SAPVirtualInstanceName: must match ^[A-Z][A-Z0-9][A-Z0-9]$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.resource_group_name) <= 90
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: invalid when len(value) > 90]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        !endswith(v.resource_group_name, ".")
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must not end with \".\"]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.resource_group_name) != 0
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: invalid when len(value) == 0]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        contains(["NonProd", "Prod"], v.environment)
+      )
+    ])
+    error_message = "must be one of: NonProd, Prod"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.identity == null || (contains(["UserAssigned"], v.identity.type))
+      )
+    ])
+    error_message = "must be one of: UserAssigned"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.sap_fqdn) >= 2 && length(v.sap_fqdn) <= 34
+      )
+    ])
+    error_message = "must be between 2 and 34 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        contains(["ECC", "Other", "S4HANA"], v.sap_product)
+      )
+    ])
+    error_message = "must be one of: ECC, Other, S4HANA"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.three_tier_configuration.app_resource_group_name) <= 90
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: invalid when len(value) > 90]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        !endswith(v.three_tier_configuration.app_resource_group_name, ".")
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must not end with \".\"]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.three_tier_configuration.app_resource_group_name) != 0
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: invalid when len(value) == 0]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        can(regex("^[-\\w._()]+$", v.three_tier_configuration.app_resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.application_server_configuration.instance_count >= 1
+      )
+    ])
+    error_message = "must be at least 1"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.three_tier_configuration.application_server_configuration.virtual_machine_configuration.image.offer) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        contains(["RedHat", "SUSE"], v.three_tier_configuration.application_server_configuration.virtual_machine_configuration.image.publisher)
+      )
+    ])
+    error_message = "must be one of: RedHat, SUSE"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.three_tier_configuration.application_server_configuration.virtual_machine_configuration.image.sku) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.three_tier_configuration.application_server_configuration.virtual_machine_configuration.image.version) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.three_tier_configuration.application_server_configuration.virtual_machine_configuration.os_profile.admin_username) >= 1 && length(v.three_tier_configuration.application_server_configuration.virtual_machine_configuration.os_profile.admin_username) <= 64
+      )
+    ])
+    error_message = "must be between 1 and 64 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.three_tier_configuration.application_server_configuration.virtual_machine_configuration.os_profile.ssh_private_key) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.three_tier_configuration.application_server_configuration.virtual_machine_configuration.os_profile.ssh_public_key) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.three_tier_configuration.application_server_configuration.virtual_machine_configuration.virtual_machine_size) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.central_server_configuration.instance_count >= 1
+      )
+    ])
+    error_message = "must be at least 1"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.three_tier_configuration.central_server_configuration.virtual_machine_configuration.image.offer) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        contains(["RedHat", "SUSE"], v.three_tier_configuration.central_server_configuration.virtual_machine_configuration.image.publisher)
+      )
+    ])
+    error_message = "must be one of: RedHat, SUSE"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.three_tier_configuration.central_server_configuration.virtual_machine_configuration.image.sku) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.three_tier_configuration.central_server_configuration.virtual_machine_configuration.image.version) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.three_tier_configuration.central_server_configuration.virtual_machine_configuration.os_profile.admin_username) >= 1 && length(v.three_tier_configuration.central_server_configuration.virtual_machine_configuration.os_profile.admin_username) <= 64
+      )
+    ])
+    error_message = "must be between 1 and 64 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.three_tier_configuration.central_server_configuration.virtual_machine_configuration.os_profile.ssh_private_key) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.three_tier_configuration.central_server_configuration.virtual_machine_configuration.os_profile.ssh_public_key) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.three_tier_configuration.central_server_configuration.virtual_machine_configuration.virtual_machine_size) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.database_server_configuration.instance_count >= 1
+      )
+    ])
+    error_message = "must be at least 1"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.three_tier_configuration.database_server_configuration.virtual_machine_configuration.image.offer) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        contains(["RedHat", "SUSE"], v.three_tier_configuration.database_server_configuration.virtual_machine_configuration.image.publisher)
+      )
+    ])
+    error_message = "must be one of: RedHat, SUSE"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.three_tier_configuration.database_server_configuration.virtual_machine_configuration.image.sku) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.three_tier_configuration.database_server_configuration.virtual_machine_configuration.image.version) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.three_tier_configuration.database_server_configuration.virtual_machine_configuration.os_profile.admin_username) >= 1 && length(v.three_tier_configuration.database_server_configuration.virtual_machine_configuration.os_profile.admin_username) <= 64
+      )
+    ])
+    error_message = "must be between 1 and 64 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.three_tier_configuration.database_server_configuration.virtual_machine_configuration.os_profile.ssh_private_key) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.three_tier_configuration.database_server_configuration.virtual_machine_configuration.os_profile.ssh_public_key) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        length(v.three_tier_configuration.database_server_configuration.virtual_machine_configuration.virtual_machine_size) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.database_server_configuration.database_type == null || (contains(["DB2", "HANA"], v.three_tier_configuration.database_server_configuration.database_type))
+      )
+    ])
+    error_message = "must be one of: DB2, HANA"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.database_server_configuration.disk_volume_configuration == null || alltrue([for item in v.three_tier_configuration.database_server_configuration.disk_volume_configuration : (contains(["backup", "hana/data", "hana/log", "hana/shared", "os", "usr/sap"], item.volume_name))])
+      )
+    ])
+    error_message = "must be one of: backup, hana/data, hana/log, hana/shared, os, usr/sap"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.database_server_configuration.disk_volume_configuration == null || alltrue([for item in v.three_tier_configuration.database_server_configuration.disk_volume_configuration : (item.number_of_disks >= 1)])
+      )
+    ])
+    error_message = "must be at least 1"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.database_server_configuration.disk_volume_configuration == null || alltrue([for item in v.three_tier_configuration.database_server_configuration.disk_volume_configuration : (contains(["Premium_LRS", "PremiumV2_LRS", "Premium_ZRS", "Standard_LRS", "StandardSSD_LRS", "StandardSSD_ZRS", "UltraSSD_LRS"], item.sku_name))])
+      )
+    ])
+    error_message = "must be one of: Premium_LRS, PremiumV2_LRS, Premium_ZRS, Standard_LRS, StandardSSD_LRS, StandardSSD_ZRS, UltraSSD_LRS"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.application_server == null || (v.three_tier_configuration.resource_names.application_server.availability_set_name == null || (length(v.three_tier_configuration.resource_names.application_server.availability_set_name) >= 1 && length(v.three_tier_configuration.resource_names.application_server.availability_set_name) <= 80)))
+      )
+    ])
+    error_message = "must be between 1 and 80 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.application_server == null || (v.three_tier_configuration.resource_names.application_server.virtual_machine == null || alltrue([for item in v.three_tier_configuration.resource_names.application_server.virtual_machine : (item.data_disk == null || alltrue([for item in item.data_disk : (contains(["default"], item.volume_name))]))])))
+      )
+    ])
+    error_message = "must be one of: default"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.application_server == null || (v.three_tier_configuration.resource_names.application_server.virtual_machine == null || alltrue([for item in v.three_tier_configuration.resource_names.application_server.virtual_machine : (item.data_disk == null || alltrue([for item in item.data_disk : (alltrue([for x in item.names : length(x) >= 1 && length(x) <= 80]))]))])))
+      )
+    ])
+    error_message = "must be between 1 and 80 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.application_server == null || (v.three_tier_configuration.resource_names.application_server.virtual_machine == null || alltrue([for item in v.three_tier_configuration.resource_names.application_server.virtual_machine : (item.host_name == null || (length(item.host_name) >= 1 && length(item.host_name) <= 13))])))
+      )
+    ])
+    error_message = "must be between 1 and 13 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.application_server == null || (v.three_tier_configuration.resource_names.application_server.virtual_machine == null || alltrue([for item in v.three_tier_configuration.resource_names.application_server.virtual_machine : (item.network_interface_names == null || (alltrue([for x in item.network_interface_names : can(regex("^[0-9a-zA-Z][0-9a-zA-Z_.-]{0,62}[0-9a-zA-Z_]$", x))])))])))
+      )
+    ])
+    error_message = "[from networkValidate.NetworkInterfaceName: must match ^[0-9a-zA-Z][0-9a-zA-Z_.-]{0,62}[0-9a-zA-Z_]$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.application_server == null || (v.three_tier_configuration.resource_names.application_server.virtual_machine == null || alltrue([for item in v.three_tier_configuration.resource_names.application_server.virtual_machine : (item.os_disk_name == null || (length(item.os_disk_name) >= 1 && length(item.os_disk_name) <= 80))])))
+      )
+    ])
+    error_message = "must be between 1 and 80 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.application_server == null || (v.three_tier_configuration.resource_names.application_server.virtual_machine == null || alltrue([for item in v.three_tier_configuration.resource_names.application_server.virtual_machine : (item.virtual_machine_name == null || ((length(trimspace(item.virtual_machine_name)) > 0) && (length(item.virtual_machine_name) >= 1 && length(item.virtual_machine_name) <= 80) && (can(regex("^[a-zA-Z0-9._-]+$", item.virtual_machine_name))) && (can(regex("^[a-zA-Z0-9]", item.virtual_machine_name))) && (can(regex("\\w$", item.virtual_machine_name))) && (!can(regex("^\\d+$", item.virtual_machine_name)))))])))
+      )
+    ])
+    error_message = "all of: must not be empty or only whitespace; must be between 1 and 80 characters; may only contain alphanumeric characters, dots, dashes and underscores; must begin with an alphanumeric character; must end with an alphanumeric character or underscore; cannot contain only numbers"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.central_server == null || (v.three_tier_configuration.resource_names.central_server.availability_set_name == null || (length(v.three_tier_configuration.resource_names.central_server.availability_set_name) >= 1 && length(v.three_tier_configuration.resource_names.central_server.availability_set_name) <= 80)))
+      )
+    ])
+    error_message = "must be between 1 and 80 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.central_server == null || (v.three_tier_configuration.resource_names.central_server.load_balancer == null || (v.three_tier_configuration.resource_names.central_server.load_balancer.name == null || (length(v.three_tier_configuration.resource_names.central_server.load_balancer.name) > 0))))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.central_server == null || (v.three_tier_configuration.resource_names.central_server.load_balancer == null || (v.three_tier_configuration.resource_names.central_server.load_balancer.backend_pool_names == null || (alltrue([for x in v.three_tier_configuration.resource_names.central_server.load_balancer.backend_pool_names : length(x) > 0])))))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.central_server == null || (v.three_tier_configuration.resource_names.central_server.load_balancer == null || (v.three_tier_configuration.resource_names.central_server.load_balancer.frontend_ip_configuration_names == null || (alltrue([for x in v.three_tier_configuration.resource_names.central_server.load_balancer.frontend_ip_configuration_names : length(x) > 0])))))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.central_server == null || (v.three_tier_configuration.resource_names.central_server.load_balancer == null || (v.three_tier_configuration.resource_names.central_server.load_balancer.health_probe_names == null || (alltrue([for x in v.three_tier_configuration.resource_names.central_server.load_balancer.health_probe_names : length(x) > 0])))))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.central_server == null || (v.three_tier_configuration.resource_names.central_server.virtual_machine == null || alltrue([for item in v.three_tier_configuration.resource_names.central_server.virtual_machine : (item.data_disk == null || alltrue([for item in item.data_disk : (contains(["default"], item.volume_name))]))])))
+      )
+    ])
+    error_message = "must be one of: default"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.central_server == null || (v.three_tier_configuration.resource_names.central_server.virtual_machine == null || alltrue([for item in v.three_tier_configuration.resource_names.central_server.virtual_machine : (item.data_disk == null || alltrue([for item in item.data_disk : (alltrue([for x in item.names : length(x) >= 1 && length(x) <= 80]))]))])))
+      )
+    ])
+    error_message = "must be between 1 and 80 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.central_server == null || (v.three_tier_configuration.resource_names.central_server.virtual_machine == null || alltrue([for item in v.three_tier_configuration.resource_names.central_server.virtual_machine : (item.host_name == null || (length(item.host_name) >= 1 && length(item.host_name) <= 13))])))
+      )
+    ])
+    error_message = "must be between 1 and 13 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.central_server == null || (v.three_tier_configuration.resource_names.central_server.virtual_machine == null || alltrue([for item in v.three_tier_configuration.resource_names.central_server.virtual_machine : (item.network_interface_names == null || (alltrue([for x in item.network_interface_names : can(regex("^[0-9a-zA-Z][0-9a-zA-Z_.-]{0,62}[0-9a-zA-Z_]$", x))])))])))
+      )
+    ])
+    error_message = "[from networkValidate.NetworkInterfaceName: must match ^[0-9a-zA-Z][0-9a-zA-Z_.-]{0,62}[0-9a-zA-Z_]$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.central_server == null || (v.three_tier_configuration.resource_names.central_server.virtual_machine == null || alltrue([for item in v.three_tier_configuration.resource_names.central_server.virtual_machine : (item.os_disk_name == null || (length(item.os_disk_name) >= 1 && length(item.os_disk_name) <= 80))])))
+      )
+    ])
+    error_message = "must be between 1 and 80 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.central_server == null || (v.three_tier_configuration.resource_names.central_server.virtual_machine == null || alltrue([for item in v.three_tier_configuration.resource_names.central_server.virtual_machine : (item.virtual_machine_name == null || ((length(trimspace(item.virtual_machine_name)) > 0) && (length(item.virtual_machine_name) >= 1 && length(item.virtual_machine_name) <= 80) && (can(regex("^[a-zA-Z0-9._-]+$", item.virtual_machine_name))) && (can(regex("^[a-zA-Z0-9]", item.virtual_machine_name))) && (can(regex("\\w$", item.virtual_machine_name))) && (!can(regex("^\\d+$", item.virtual_machine_name)))))])))
+      )
+    ])
+    error_message = "all of: must not be empty or only whitespace; must be between 1 and 80 characters; may only contain alphanumeric characters, dots, dashes and underscores; must begin with an alphanumeric character; must end with an alphanumeric character or underscore; cannot contain only numbers"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.database_server == null || (v.three_tier_configuration.resource_names.database_server.availability_set_name == null || (length(v.three_tier_configuration.resource_names.database_server.availability_set_name) >= 1 && length(v.three_tier_configuration.resource_names.database_server.availability_set_name) <= 80)))
+      )
+    ])
+    error_message = "must be between 1 and 80 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.database_server == null || (v.three_tier_configuration.resource_names.database_server.load_balancer == null || (v.three_tier_configuration.resource_names.database_server.load_balancer.name == null || (length(v.three_tier_configuration.resource_names.database_server.load_balancer.name) > 0))))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.database_server == null || (v.three_tier_configuration.resource_names.database_server.load_balancer == null || (v.three_tier_configuration.resource_names.database_server.load_balancer.backend_pool_names == null || (alltrue([for x in v.three_tier_configuration.resource_names.database_server.load_balancer.backend_pool_names : length(x) > 0])))))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.database_server == null || (v.three_tier_configuration.resource_names.database_server.load_balancer == null || (v.three_tier_configuration.resource_names.database_server.load_balancer.frontend_ip_configuration_names == null || (alltrue([for x in v.three_tier_configuration.resource_names.database_server.load_balancer.frontend_ip_configuration_names : length(x) > 0])))))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.database_server == null || (v.three_tier_configuration.resource_names.database_server.load_balancer == null || (v.three_tier_configuration.resource_names.database_server.load_balancer.health_probe_names == null || (alltrue([for x in v.three_tier_configuration.resource_names.database_server.load_balancer.health_probe_names : length(x) > 0])))))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.database_server == null || (v.three_tier_configuration.resource_names.database_server.virtual_machine == null || alltrue([for item in v.three_tier_configuration.resource_names.database_server.virtual_machine : (item.data_disk == null || alltrue([for item in item.data_disk : (contains(["hanaData", "hanaLog", "hanaShared", "usrSap"], item.volume_name))]))])))
+      )
+    ])
+    error_message = "must be one of: hanaData, hanaLog, hanaShared, usrSap"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.database_server == null || (v.three_tier_configuration.resource_names.database_server.virtual_machine == null || alltrue([for item in v.three_tier_configuration.resource_names.database_server.virtual_machine : (item.data_disk == null || alltrue([for item in item.data_disk : (alltrue([for x in item.names : length(x) >= 1 && length(x) <= 80]))]))])))
+      )
+    ])
+    error_message = "must be between 1 and 80 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.database_server == null || (v.three_tier_configuration.resource_names.database_server.virtual_machine == null || alltrue([for item in v.three_tier_configuration.resource_names.database_server.virtual_machine : (item.host_name == null || (length(item.host_name) >= 1 && length(item.host_name) <= 13))])))
+      )
+    ])
+    error_message = "must be between 1 and 13 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.database_server == null || (v.three_tier_configuration.resource_names.database_server.virtual_machine == null || alltrue([for item in v.three_tier_configuration.resource_names.database_server.virtual_machine : (item.network_interface_names == null || (alltrue([for x in item.network_interface_names : can(regex("^[0-9a-zA-Z][0-9a-zA-Z_.-]{0,62}[0-9a-zA-Z_]$", x))])))])))
+      )
+    ])
+    error_message = "[from networkValidate.NetworkInterfaceName: must match ^[0-9a-zA-Z][0-9a-zA-Z_.-]{0,62}[0-9a-zA-Z_]$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.database_server == null || (v.three_tier_configuration.resource_names.database_server.virtual_machine == null || alltrue([for item in v.three_tier_configuration.resource_names.database_server.virtual_machine : (item.os_disk_name == null || (length(item.os_disk_name) >= 1 && length(item.os_disk_name) <= 80))])))
+      )
+    ])
+    error_message = "must be between 1 and 80 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.database_server == null || (v.three_tier_configuration.resource_names.database_server.virtual_machine == null || alltrue([for item in v.three_tier_configuration.resource_names.database_server.virtual_machine : (item.virtual_machine_name == null || ((length(trimspace(item.virtual_machine_name)) > 0) && (length(item.virtual_machine_name) >= 1 && length(item.virtual_machine_name) <= 80) && (can(regex("^[a-zA-Z0-9._-]+$", item.virtual_machine_name))) && (can(regex("^[a-zA-Z0-9]", item.virtual_machine_name))) && (can(regex("\\w$", item.virtual_machine_name))) && (!can(regex("^\\d+$", item.virtual_machine_name)))))])))
+      )
+    ])
+    error_message = "all of: must not be empty or only whitespace; must be between 1 and 80 characters; may only contain alphanumeric characters, dots, dashes and underscores; must begin with an alphanumeric character; must end with an alphanumeric character or underscore; cannot contain only numbers"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.shared_storage == null || (v.three_tier_configuration.resource_names.shared_storage.account_name == null || (can(regex("\\A([a-z0-9]{3,24})\\z", v.three_tier_configuration.resource_names.shared_storage.account_name)))))
+      )
+    ])
+    error_message = "can only consist of lowercase letters and numbers, and must be between 3 and 24 characters long"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.shared_storage == null || (v.three_tier_configuration.resource_names.shared_storage.private_endpoint_name == null || (length(v.three_tier_configuration.resource_names.shared_storage.private_endpoint_name) != 1)))
+      )
+    ])
+    error_message = "[from networkValidate.PrivateLinkName: invalid when len(value) == 1]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.high_availability_type == null || (contains(["AvailabilitySet", "AvailabilityZone"], v.three_tier_configuration.high_availability_type))
+      )
+    ])
+    error_message = "must be one of: AvailabilitySet, AvailabilityZone"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.three_tier_configuration.transport_create_and_mount == null || (v.three_tier_configuration.transport_create_and_mount.storage_account_name == null || (can(regex("\\A([a-z0-9]{3,24})\\z", v.three_tier_configuration.transport_create_and_mount.storage_account_name))))
+      )
+    ])
+    error_message = "can only consist of lowercase letters and numbers, and must be between 3 and 24 characters long"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.managed_resource_group_name == null || (length(v.managed_resource_group_name) <= 90)
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: invalid when len(value) > 90]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.managed_resource_group_name == null || (!endswith(v.managed_resource_group_name, "."))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must not end with \".\"]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.managed_resource_group_name == null || (length(v.managed_resource_group_name) != 0)
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: invalid when len(value) == 0]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.managed_resource_group_name == null || (can(regex("^[-\\w._()]+$", v.managed_resource_group_name)))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.managed_resources_network_access_type == null || (contains(["Private", "Public"], v.managed_resources_network_access_type))
+      )
+    ])
+    error_message = "must be one of: Private, Public"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.workloads_sap_three_tier_virtual_instances : (
+        v.tags == null || (length(v.tags) <= 50)
+      )
+    ])
+    error_message = "[from tags.Validate: invalid when len(value) > 50]"
+  }
+  # Note: 18 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
