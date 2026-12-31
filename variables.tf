@@ -277,7 +277,7 @@ EOT
         can(regex("^[A-Z][A-Z0-9][A-Z0-9]$", v.name))
       )
     ])
-    error_message = "[from validate.SAPVirtualInstanceName: must match ^[A-Z][A-Z0-9][A-Z0-9]$]"
+    error_message = "must have three characters. The first character must be alphabetic. The second and third characters must be alphanumerical. All alphabetic characters should be uppercase"
   }
   validation {
     condition = alltrue([
@@ -685,7 +685,7 @@ EOT
         v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.application_server == null || (v.three_tier_configuration.resource_names.application_server.virtual_machine == null || alltrue([for item in v.three_tier_configuration.resource_names.application_server.virtual_machine : (item.network_interface_names == null || (alltrue([for x in item.network_interface_names : can(regex("^[0-9a-zA-Z][0-9a-zA-Z_.-]{0,62}[0-9a-zA-Z_]$", x))])))])))
       )
     ])
-    error_message = "[from networkValidate.NetworkInterfaceName: must match ^[0-9a-zA-Z][0-9a-zA-Z_.-]{0,62}[0-9a-zA-Z_]$]"
+    error_message = "must be between 2 and 64 characters in length, must begin with a letter or number, end with a letter, number or underscore, and may contain only letters, numbers, underscores, periods or hyphens"
   }
   validation {
     condition = alltrue([
@@ -773,7 +773,7 @@ EOT
         v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.central_server == null || (v.three_tier_configuration.resource_names.central_server.virtual_machine == null || alltrue([for item in v.three_tier_configuration.resource_names.central_server.virtual_machine : (item.network_interface_names == null || (alltrue([for x in item.network_interface_names : can(regex("^[0-9a-zA-Z][0-9a-zA-Z_.-]{0,62}[0-9a-zA-Z_]$", x))])))])))
       )
     ])
-    error_message = "[from networkValidate.NetworkInterfaceName: must match ^[0-9a-zA-Z][0-9a-zA-Z_.-]{0,62}[0-9a-zA-Z_]$]"
+    error_message = "must be between 2 and 64 characters in length, must begin with a letter or number, end with a letter, number or underscore, and may contain only letters, numbers, underscores, periods or hyphens"
   }
   validation {
     condition = alltrue([
@@ -861,7 +861,7 @@ EOT
         v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.database_server == null || (v.three_tier_configuration.resource_names.database_server.virtual_machine == null || alltrue([for item in v.three_tier_configuration.resource_names.database_server.virtual_machine : (item.network_interface_names == null || (alltrue([for x in item.network_interface_names : can(regex("^[0-9a-zA-Z][0-9a-zA-Z_.-]{0,62}[0-9a-zA-Z_]$", x))])))])))
       )
     ])
-    error_message = "[from networkValidate.NetworkInterfaceName: must match ^[0-9a-zA-Z][0-9a-zA-Z_.-]{0,62}[0-9a-zA-Z_]$]"
+    error_message = "must be between 2 and 64 characters in length, must begin with a letter or number, end with a letter, number or underscore, and may contain only letters, numbers, underscores, periods or hyphens"
   }
   validation {
     condition = alltrue([
@@ -890,10 +890,10 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.workloads_sap_three_tier_virtual_instances : (
-        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.shared_storage == null || (v.three_tier_configuration.resource_names.shared_storage.private_endpoint_name == null || (length(v.three_tier_configuration.resource_names.shared_storage.private_endpoint_name) != 1)))
+        v.three_tier_configuration.resource_names == null || (v.three_tier_configuration.resource_names.shared_storage == null || (v.three_tier_configuration.resource_names.shared_storage.private_endpoint_name == null || (can(regex("^[a-zA-Z\\d]$|^[a-zA-Z\\d][a-zA-Z\\d-_.]{0,78}[a-zA-Z\\d_]$", v.three_tier_configuration.resource_names.shared_storage.private_endpoint_name)))))
       )
     ])
-    error_message = "[from networkValidate.PrivateLinkName: invalid when len(value) == 1]"
+    error_message = "must be between 1 - 80 characters long, begin with a letter or number, end with a letter, number or underscore, and may contain only letters, numbers, periods, hyphens or underscores"
   }
   validation {
     condition = alltrue([
@@ -967,6 +967,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 12 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 9 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
